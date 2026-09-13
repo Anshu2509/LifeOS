@@ -11,6 +11,7 @@ export interface AuthRequest extends Request {
   body: any;
   params: any;
   query: any;
+  headers: any;
 }
 
 export const authenticate = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
