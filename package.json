@@ -6,7 +6,8 @@
   "scripts": {
     "dev:server": "cd server && npm run dev",
     "dev:client": "cd client && npm run dev",
-    "build": "cd server && npm run build && cd ../client && npm run build",
+    "build": "cd server && npm install && npx prisma db push && npm run build",
+    "start": "cd server && npm start",
     "prisma:generate": "cd server && npx prisma generate",
     "prisma:push": "cd server && npx prisma db push",
     "prisma:seed": "cd server && npx tsx prisma/seed.ts"
