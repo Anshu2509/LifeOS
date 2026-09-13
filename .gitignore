@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+*/node_modules/
+client/node_modules/
+server/node_modules/
+
+# Environment Variables & Secrets (CRITICAL: NEVER COMMIT PASSWORDS)
+.env
+.env.local
+.env.*.local
+client/.env
+client/.env.local
+server/.env
+server/.env.local
+
+# Production Build Outputs
+dist/
+build/
+client/dist/
+server/dist/
+
+# Logs & Debugging
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS & IDE Cache
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Vercel Deployment Cache
+.vercel/
+
+# TypeScript Cache
+*.tsbuildinfo

@@ -1,0 +1,115 @@
+import { Router } from 'express';
+import { authenticate, AuthRequest } from '../middleware/auth';
+import { prisma } from '../prisma';
+
+const router = Router();
+
+router.get('/', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const routines = await prisma.routine.findMany({
+      where: { userId: req.user!.id },
+      include: {
+        items: {
+          include: { category: true },
+          orderBy: { order: 'asc' }
+        }
+      }
+    });
+    const categories = await prisma.category.findMany({
+      where: { userId: req.user!.id },
+      orderBy: { order: 'asc' }
+    });
+    res.json({ success: true, routines, categories });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const { name, description, startTime, endTime, isDefault } = req.body;
+    if (isDefault) {
+      await prisma.routine.updateMany({
+        where: { userId: req.user!.id },
+        data: { isDefault: false }
+      });
+    }
+    const routine = await prisma.routine.create({
+      data: {
+        userId: req.user!.id,
+        name,
+        description,
+        startTime,
+        endTime,
+        isDefault: isDefault || false
+      }
+    });
+    res.status(201).json({ success: true, routine });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.put('/:id', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const { name, description, startTime, endTime, isDefault, isActive } = req.body;
+    if (isDefault) {
+      await prisma.routine.updateMany({
+        where: { userId: req.user!.id, id: { not: (req.params.id as string) } },
+        data: { isDefault: false }
+      });
+    }
+    const routine = await prisma.routine.update({
+      where: { id: (req.params.id as string) },
+      data: { name, description, startTime, endTime, isDefault, isActive }
+    });
+    res.json({ success: true, routine });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete('/:id', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    await prisma.routine.delete({ where: { id: (req.params.id as string) } });
+    res.json({ success: true, message: 'Routine deleted' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/:id/items', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const { title, description, categoryId, startTime, endTime, defaultDuration, priority, icon } = req.body;
+    const count = await prisma.routineItem.count({ where: { routineId: (req.params.id as string) } });
+    const item = await prisma.routineItem.create({
+      data: {
+        routineId: (req.params.id as string),
+        title,
+        description,
+        categoryId: categoryId || null,
+        startTime,
+        endTime,
+        defaultDuration: defaultDuration || 30,
+        priority: priority || 'MEDIUM',
+        icon,
+        order: count + 1
+      },
+      include: { category: true }
+    });
+    res.status(201).json({ success: true, item });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete('/items/:itemId', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    await prisma.routineItem.delete({ where: { id: (req.params.itemId as string) } });
+    res.json({ success: true, message: 'Item deleted' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+export default router;

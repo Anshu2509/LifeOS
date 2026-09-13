@@ -1,0 +1,17 @@
+{
+  "name": "lifeos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LifeOS - Personal Routine, Study & Productivity Tracker",
+  "scripts": {
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "build": "cd server && npm run build && cd ../client && npm run build",
+    "prisma:generate": "cd server && npx prisma generate",
+    "prisma:push": "cd server && npx prisma db push",
+    "prisma:seed": "cd server && npx tsx prisma/seed.ts"
+  },
+  "keywords": ["productivity", "routine", "leetcode", "study", "habit-tracker", "mysql", "prisma", "react", "typescript"],
+  "author": "Alex Rivers",
+  "license": "MIT"
+}
