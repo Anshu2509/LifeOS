@@ -1,153 +1,160 @@
 # 🌟 LifeOS — Personal Routine, Study & Productivity Tracker
 
-LifeOS is a **premium, production-grade full-stack web application** designed for disciplined daily routine management, college curriculum tracking, algorithmic LeetCode mastery, full-stack software development learning, habit consistency, focus sessions, and automated productivity reporting.
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![Node.js](https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Express](https://img.shields.io/badge/Express-4.19-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
+[![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![Prisma](https://img.shields.io/badge/Prisma-5.11-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
+[![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com/)
 
-Built around the core loop:
-### **PLAN → DO → TRACK → REVIEW → IMPROVE**
-
-The **Today page is the heart of the application**, offering an interactive vertical timeline with 1-click completion that immediately calculates actual durations, updates habit streaks, and re-computes an algorithmic productivity score directly from MySQL database tables.
-
----
-
-## ⚡ Technology Stack
-
-### Frontend
-- **Framework:** React 18 with TypeScript & Vite
-- **Styling:** Tailwind CSS with custom glassmorphism, responsive tokens, and dark/light mode
-- **UI Components:** Lucide React icons, customized modern components
-- **Data Visualization:** Recharts (30-day productivity trend, category time distribution donut, focus hours bar charts)
-- **State & Server Cache:** TanStack Query v5 + React Context
-- **Routing:** React Router v6 (20+ routes)
-- **Animations & Micro-interactions:** Canvas-confetti celebrations, smooth transition badges
-
-### Backend
-- **Runtime:** Node.js (v22) + Express.js + TypeScript
-- **Database & ORM:** MySQL 8.0+ with Prisma ORM
-- **Authentication:** JWT tokens + bcryptjs password hashing + protected route middlewares
-- **Validation:** Zod request validation
-- **Architecture:** Controller/Service/Middleware pattern with centralized error handling
+> **LifeOS** is a full-stack personal routine, engineering study, algorithmic LeetCode tracker, and productivity command center designed around a disciplined daily mastery loop:
+> ### **PLAN ➔ DO ➔ TRACK ➔ REVIEW ➔ IMPROVE**
 
 ---
 
-## 🗄️ Database Architecture (MySQL + Prisma)
+## 📸 Key Highlights
 
-The MySQL database contains **29 tables** covering every aspect of productivity and personal growth:
-
-| Model | Description |
-|---|---|
-| `User` & `UserSetting` | Authenticated users, theme preferences, daily focus & LeetCode targets |
-| `Category` | Morning Routine, College, Coding, Dev, Skill Development, Personal, Night Routine |
-| `Routine` & `RoutineItem` | Reusable daily schedule templates (e.g. Master Daily Schedule) |
-| `Activity` & `ActivityLog` | Scheduled daily activities, status transitions, durations, and logs |
-| `Task` & `SubTask` | Priority-based task management with checklist subtasks |
-| `Habit` & `HabitLog` | Daily habits, current/longest streaks, and 365-day consistency logs |
-| `Subject` & `SubjectTopic` | Computer Fundamentals, OS, DBMS, Computer Networks syllabus checklists |
-| `StudySession` | College lecture and lab study timers with revision notes |
-| `LeetCodeProblem` & `LeetCodeSession` | Problems attempted/solved across Easy, Medium, Hard with topic tags |
-| `DevelopmentTopic` & `DevelopmentSession` | React, Node.js, MySQL, TypeScript, Git progress and dev sessions |
-| `Skill` & `SkillSession` | Communication, English, Aptitude, Logical Reasoning, Interview Prep |
-| `FocusSession` | 25/5 Pomodoro, 50/10 Deep Work, and Custom focus sessions |
-| `DailyReport` & `DailyReflection` | Algorithmic productivity scores, time breakdown, and end-of-day reflections |
-| `WeeklyReport` & `MonthlyReport` | Aggregated weekly audits, comparative monthly insights, best/worst days |
-| `Note` & `Notification` | Pinned knowledge notes, tags, and in-app streak notifications |
+* 📅 **Today's Routine Timeline**: Interactive 1-click completion (`○` ➔ `✓`) with dynamic productivity scoring calculated in real time directly from MySQL.
+* 💻 **Live LeetCode Platform Sync**: Directly connected to LeetCode's public GraphQL API for **`@Anshu2505`** (184 Solved • 57d Streak 🔥 • Rank #934,282 • Live Recent Submissions Feed).
+* 📚 **Subjects & Topics Manager**: Computer Fundamentals, OS, DBMS, and Computer Networks syllabus checklists with instant add, delete, and click-to-cycle status in MySQL.
+* 🔥 **Habits & Consistency Heatmap**: GitHub-style activity matrix tracking 150+ days of habit execution and real streaks.
+* ⏱️ **Focus Timer (Pomodoro)**: 25/5, 50/10, and Custom deep-work timers with circular SVG countdown and session persistence.
+* 📈 **Analytics & Reports**: 30-day productivity score curve, category time distribution donut charts, and automated daily audits.
+* 🌙 **Night Reflection Form**: Structured evening self-review tracking achievements, learnings, mood, and sleep quality.
+* 🔍 **Global Command Palette (`Ctrl + K`)**: Instant search across routines, tasks, problems, and notes.
 
 ---
 
-## 🚀 Getting Started
+## 🏗️ Architecture
+
+```mermaid
+graph TD
+    Client["React 18 + TypeScript + Vite + Tailwind CSS"]
+    API["Express.js + TypeScript REST API (:5000)"]
+    Auth["JWT Auth + bcryptjs (10 rounds)"]
+    Engine["Algorithmic Productivity Scoring Engine"]
+    LeetSync["LeetCode Official GraphQL Sync Service"]
+    Prisma["Prisma ORM Client"]
+    MySQL[("MySQL 8.0 Database (29 Tables)")]
+
+    Client -->|HTTP / REST with JWT| API
+    API --> Auth
+    API --> Engine
+    API --> LeetSync
+    LeetSync -->|Public GraphQL| LeetCodePlatform["LeetCode.com API"]
+    Engine --> Prisma
+    Prisma --> MySQL
+```
+
+---
+
+## 📂 Project Structure
+
+```text
+lifeos/
+├── client/                     # React 18 + Vite + Tailwind Frontend
+│   ├── src/
+│   │   ├── api/                # API client with JWT interceptor & VITE_API_URL support
+│   │   ├── components/         # Layout, Header, Sidebar, CommandPalette, Modals
+│   │   ├── context/            # AuthContext & ThemeContext
+│   │   ├── pages/              # Dashboard, Today, LeetCode, Subjects, Habits, Focus, etc.
+│   │   └── types/              # TypeScript schemas
+│   ├── vercel.json             # SPA routing rewrite rules for Vercel
+│   └── vite.config.ts          # Vite build & proxy configuration
+│
+├── server/                     # Node.js + Express + Prisma REST API
+│   ├── prisma/
+│   │   ├── schema.prisma       # 29 MySQL tables (User, Routine, Habit, LeetCode, etc.)
+│   │   └── seed.ts             # Realistic 30-day dataset seeding script
+│   ├── src/
+│   │   ├── middleware/         # JWT authentication, Zod validation, error handler
+│   │   ├── routes/             # REST endpoints (auth, dashboard, today, leetcode, etc.)
+│   │   ├── services/           # LeetCodeSyncService, ProductivityEngine, DashboardService
+│   │   └── prisma.ts           # Prisma client singleton
+│   └── tsconfig.json
+│
+├── .gitignore                  # Production-safe gitignore (excludes .env & node_modules)
+├── .env.example                # Environment variables template
+└── README.md                   # Repository documentation
+```
+
+---
+
+## ⚡ Quick Start (Local Setup)
 
 ### 1. Prerequisites
 - **Node.js**: v18+ (tested on Node v22.14.0)
-- **MySQL**: 8.0+ running on `localhost:3306`
+- **MySQL**: 8.0+ running on port `3306`
+- **Git**: Installed
 
-### 2. Environment Setup
-Configure your database connection in `server/.env`:
+### 2. Clone the Repository
+```bash
+git clone https://github.com/Anshu2509/lifeos.git
+cd lifeos
+```
+
+### 3. Setup Server Environment
+Create `server/.env`:
 ```env
-DATABASE_URL="mysql://root:YOUR_PASSWORD@localhost:3306/lifeos"
-JWT_SECRET="your_jwt_secret_key"
+DATABASE_URL="mysql://root:YOUR_MYSQL_PASSWORD@localhost:3306/lifeos"
+JWT_SECRET="your_secure_jwt_secret"
 JWT_EXPIRES_IN="7d"
 PORT=5000
 CLIENT_URL="http://localhost:5173"
 ```
 
-### 3. Database Migration & Seed
-Run Prisma migrations and populate 30+ days of realistic data:
+### 4. Migrate & Seed Database
 ```bash
-# In /server
+cd server
+npm install
 npx prisma db push
 npx tsx prisma/seed.ts
 ```
 
-### 4. Running the Application
+### 5. Setup Client & Run
 ```bash
-# Start Backend (Port 5000)
+# In terminal 1: Start Backend (Port 5000)
 cd server
 npm run dev
 
-# Start Frontend (Port 5173)
+# In terminal 2: Start Frontend (Port 5173)
 cd client
+npm install
 npm run dev
 ```
 
-Visit: **`http://localhost:5173`**
+Open your browser at: **`http://localhost:5173`**
 
 ---
 
-## 🔑 Demo Account
-A rich demo account with 30+ days of history is ready out-of-the-box:
-- **Email:** `demo@lifeos.app`
-- **Password:** `password123`
-- Or simply click **"Instant Demo Sign In"** on the login screen.
+## 🚀 Deployment Guide
+
+### Deploying Frontend to Vercel
+1. Import the `lifeos` repository on **[Vercel](https://vercel.com/)**.
+2. Set **Root Directory** to `client`.
+3. Framework Preset: **Vite**.
+4. Set Environment Variable:
+   - `VITE_API_URL` = `https://your-backend-api.onrender.com` (or your deployed server URL).
+5. Click **Deploy**. `client/vercel.json` ensures seamless Single Page Application (SPA) routing.
+
+### Deploying Backend & Database
+1. **Database**: Spin up a free MySQL instance on **[Aiven for MySQL](https://aiven.io/)** or **[TiDB Cloud](https://tidbcloud.com/)**.
+2. **Backend**: Deploy `server/` to **[Render](https://render.com/)** or **[Railway](https://railway.app/)** with `DATABASE_URL` pointing to your cloud MySQL instance.
 
 ---
 
-## 🎯 Core Features
+## 👨‍💻 Author
 
-1. **Executive Dashboard:** Live KPIs (Today's Progress %, Completed count, Pending count, Algorithmic Productivity Score 84/100, Focus Time, 15-Day Flame Streak 🔥, Weekly overview chart, and Today's timeline preview).
-2. **Today Routine Timeline (Heart of LifeOS):**
-   - 07:00 AM Wake Up (✓ Completed)
-   - 07:30 AM Breakfast (✓ Completed)
-   - 09:00 AM – 05:00 PM College Classes (✓ Completed)
-   - 10:00 AM Computer Fundamentals (✓ Completed)
-   - 05:30 PM – 06:30 PM LeetCode (✓ Completed, 3 Problems Solved)
-   - 06:45 PM – 08:15 PM Development (✓ Completed, 1h 30m)
-   - 08:30 PM Dinner (✓ Completed)
-   - 09:00 PM – 10:00 PM Skill Development (⏳ In Progress)
-   - 10:00 PM – 10:30 PM Revision (○ Pending)
-   - 10:30 PM Daily Review (○ Pending)
-   - 11:00 PM Sleep (○ Pending)
-   - **One-Click Fast Completion (○ → ✓):** Instantly persists status to MySQL, updates completion timestamp, re-computes the score, updates streak, and triggers confetti on 100% completion!
-3. **Routine Builder:** Create, configure, and reorder master daily schedules with recurring days and auto-population.
-4. **Task Management:** Tasks with subtask checklists, priorities (`LOW`, `MEDIUM`, `HIGH`, `URGENT`), and due dates.
-5. **Habit Tracker & GitHub-style Heatmap:** Track current/longest streaks with a 150+ day matrix visualization.
-6. **LeetCode & DSA Tracker:** Problems solved across Easy/Medium/Hard, topic filters, and solution notes.
-7. **Development & Tech Stack:** Track progress across React, Node.js, MySQL, TypeScript, Git, and APIs.
-8. **Computer Fundamentals & Subjects:** Syllabus tracking for Computer Fundamentals, Operating Systems, DBMS, and Computer Networks with study session logs.
-9. **Skill Development:** Communication, Aptitude, Logical Reasoning, and Interview Prep.
-10. **Focus Timer:** Pomodoro 25/5, 50/10, and Custom presets with interactive SVG circular countdown and MySQL logging.
-11. **Daily Report & Reflection:** Full time allocation donut chart + 7-question night reflection (Went well, didn't go well, learned, improve tomorrow, biggest achievement, biggest distraction, tomorrow's priority, mood, energy, sleep quality).
-12. **Global Command Palette (`Ctrl+K`):** Instant keyboard navigation and search across all entities.
-13. **Dark / Light Theme:** Seamless switching persisted to MySQL.
+**Anshu Raj**  
+- **GitHub**: [@Anshu2509](https://github.com/Anshu2509)  
+- **LeetCode**: [@Anshu2505](https://leetcode.com/u/Anshu2505)  
+- **LinkedIn**: [Anshu Raj](https://www.linkedin.com/in/anshu-raj-687a46277/)  
+- **Email**: ar6550307@gmail.com  
 
 ---
 
-## 📡 REST API Endpoints
-
-- `POST /api/auth/register` — Create new user
-- `POST /api/auth/login` — Authenticate and receive JWT
-- `GET /api/dashboard` — Aggregated KPI metrics, streaks, timeline preview
-- `GET /api/today` — Today's routine timeline
-- `POST /api/today/activities/:id/complete` — 1-click completion with instant score recalculation
-- `PATCH /api/today/activities/:id/status` — Status transition (IN_PROGRESS, SKIPPED, etc.)
-- `GET /api/routines` — Routines and template items
-- `GET /api/tasks` — Tasks with subtasks
-- `GET /api/habits` — Habits and heatmap logs
-- `POST /api/habits/:id/toggle` — 1-click check-in for a date
-- `GET /api/leetcode` — Problems solved, difficulty stats, topic breakdown
-- `GET /api/development` — Tech stack progress and dev sessions
-- `GET /api/subjects` — Subjects, topics, and study sessions
-- `GET /api/skills` — Skills and practice sessions
-- `POST /api/focus` — Save completed Pomodoro session
-- `GET /api/reports/daily/:date` — Daily report and reflection
-- `POST /api/reports/daily/:date/reflection` — Save reflection answers
-- `GET /api/analytics` — Recharts series and system insights
-- `GET /api/search?q=...` — Ctrl+K global search
+## 📄 License
+This project is open source and available under the [MIT License](LICENSE).
