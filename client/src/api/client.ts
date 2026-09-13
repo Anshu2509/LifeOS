@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '/api').replace(/\/+$/, '');
+const API_BASE = ((import.meta as any).env?.VITE_API_URL ? `${(import.meta as any).env.VITE_API_URL}/api` : '/api').replace(/\/+$/, '');
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public data?: any) {
