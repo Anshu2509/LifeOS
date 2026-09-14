@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { prisma } from '../prisma';
+import { ActivityStatus, Priority } from '@prisma/client';
 
 const router = Router();
 
@@ -103,10 +104,56 @@ router.post('/:id/items', authenticate, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.delete('/items/:itemId', authenticate, async (req: AuthRequest, res, next) => {
+router.post('/:id/apply-to-today', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    await prisma.routineItem.delete({ where: { id: (req.params.itemId as string) } });
-    res.json({ success: true, message: 'Item deleted' });
+    const routine = await prisma.routine.findFirst({
+      where: { id: (req.params.id as string), userId: req.user!.id },
+      include: { items: { orderBy: { order: 'asc' } } }
+    });
+    if (!routine) {
+      res.status(404).json({ success: false, message: 'Routine not found' });
+      return;
+    }
+    const todayStr = (req.body?.date as string) || new Date().toISOString().split('T')[0];
+    await prisma.activity.deleteMany({
+      where: { userId: req.user!.id, scheduledDate: todayStr, status: ActivityStatus.NOT_STARTED }
+    });
+    for (const item of routine.items) {
+      await prisma.activity.create({
+        data: {
+          userId: req.user!.id,
+          scheduledDate: todayStr,
+          title: item.title,
+          description: item.description,
+          categoryId: item.categoryId,
+          startTime: item.startTime,
+          endTime: item.endTime,
+          expectedDuration: item.defaultDuration,
+          actualDuration: 0,
+          priority: item.priority || Priority.MEDIUM,
+          status: ActivityStatus.NOT_STARTED,
+          icon: item.icon,
+          order: item.order
+        }
+      });
+    }
+    res.json({ success: true, message: `Routine "${routine.name}" applied to today's schedule!` });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/:id/default', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    await prisma.routine.updateMany({
+      where: { userId: req.user!.id },
+      data: { isDefault: false }
+    });
+    const routine = await prisma.routine.update({
+      where: { id: (req.params.id as string) },
+      data: { isDefault: true }
+    });
+    res.json({ success: true, routine });
   } catch (error) {
     next(error);
   }
