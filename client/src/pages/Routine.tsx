@@ -15,9 +15,13 @@ import {
   GraduationCap,
   Flame,
   Layers,
-  ArrowRight,
+  Edit2,
   CheckCircle2,
-  AlertCircle
+  BookOpen,
+  Coffee,
+  Code2,
+  Moon,
+  SunMedium
 } from 'lucide-react';
 
 interface RoutinePreset {
@@ -69,8 +73,9 @@ const ROUTINE_PRESETS: RoutinePreset[] = [
     desc: 'Balanced schedule: University lectures during the day, dedicated DSA & dev in the evening.',
     steps: [
       { title: 'Morning Wakeup & Quick Prep', start: '07:00 AM', end: '07:45 AM', duration: 45, priority: 'HIGH' },
-      { title: 'College Classes & Academic Lectures', start: '08:30 AM', end: '02:00 PM', duration: 330, priority: 'HIGH' },
-      { title: 'Post-College Lunch & Power Nap', start: '02:30 PM', end: '03:30 PM', duration: 60, priority: 'MEDIUM' },
+      { title: 'College Classes & Academic Lectures', start: '09:30 AM', end: '01:00 PM', duration: 210, priority: 'HIGH' },
+      { title: 'Lunch & Relaxation Break', start: '01:00 PM', end: '02:00 PM', duration: 60, priority: 'MEDIUM' },
+      { title: 'Lab / Self Study & Revision', start: '02:00 PM', end: '03:30 PM', duration: 90, priority: 'HIGH' },
       { title: 'Daily LeetCode Problem of the Day (POTD)', start: '04:00 PM', end: '05:30 PM', duration: 90, priority: 'URGENT' },
       { title: 'Evening Walk & Exercise', start: '06:00 PM', end: '07:00 PM', duration: 60, priority: 'MEDIUM' },
       { title: 'Web / App Development & Project Coding', start: '07:30 PM', end: '09:30 PM', duration: 120, priority: 'HIGH' },
@@ -97,6 +102,28 @@ const ROUTINE_PRESETS: RoutinePreset[] = [
   }
 ];
 
+// Helper to convert time like "09:30 AM" or "1:00 PM" into minutes from midnight for sorting
+function parseTimeToMinutes(t: string): number {
+  if (!t) return 0;
+  const match = t.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return 0;
+  let h = parseInt(match[1]);
+  const m = parseInt(match[2]);
+  const ampm = match[3]?.toUpperCase();
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0;
+  return h * 60 + m;
+}
+
+// Calculate duration in minutes between start and end time
+function calculateDuration(start: string, end: string): number {
+  const s = parseTimeToMinutes(start);
+  const e = parseTimeToMinutes(end);
+  let diff = e - s;
+  if (diff < 0) diff += 24 * 60; // wraps across midnight
+  return diff > 0 ? diff : 30;
+}
+
 export const Routine: React.FC = () => {
   const [routines, setRoutines] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -111,16 +138,22 @@ export const Routine: React.FC = () => {
   const [isDefaultRoutine, setIsDefaultRoutine] = useState(false);
   const [creatingRoutine, setCreatingRoutine] = useState(false);
 
-  // New item modal
-  const [isAddItemOpen, setIsAddItemOpen] = useState(false);
+  // Edit routine title modal
+  const [isEditRoutineOpen, setIsEditRoutineOpen] = useState(false);
+  const [editRoutineName, setEditRoutineName] = useState('');
+  const [editRoutineDesc, setEditRoutineDesc] = useState('');
+
+  // Step modal (handles BOTH Add and Edit)
+  const [isStepModalOpen, setIsStepModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<any | null>(null);
   const [itemTitle, setItemTitle] = useState('');
   const [itemCategory, setItemCategory] = useState('');
-  const [itemStart, setItemStart] = useState('07:00 AM');
-  const [itemEnd, setItemEnd] = useState('07:30 AM');
-  const [itemDuration, setItemDuration] = useState('30');
-  const [itemPriority, setItemPriority] = useState('MEDIUM');
+  const [itemStart, setItemStart] = useState('09:30 AM');
+  const [itemEnd, setItemEnd] = useState('01:00 PM');
+  const [itemDuration, setItemDuration] = useState('210');
+  const [itemPriority, setItemPriority] = useState('HIGH');
 
-  // Action states
+  // Action feedback
   const [applyLoading, setApplyLoading] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -218,6 +251,142 @@ export const Routine: React.FC = () => {
     }
   };
 
+  const handleUpdateRoutineDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedRoutine || !editRoutineName.trim()) return;
+    try {
+      const res = await api.put<any>(`/routines/${selectedRoutine.id}`, {
+        name: editRoutineName.trim(),
+        description: editRoutineDesc.trim()
+      });
+      const updated = {
+        ...selectedRoutine,
+        name: res.routine?.name || editRoutineName.trim(),
+        description: res.routine?.description || editRoutineDesc.trim()
+      };
+      setSelectedRoutine(updated);
+      setRoutines(routines.map(r => r.id === selectedRoutine.id ? updated : r));
+      setIsEditRoutineOpen(false);
+      showToast('Routine details updated!');
+    } catch (err: any) {
+      console.error(err);
+      alert('Failed to update routine details');
+    }
+  };
+
+  // Open modal for Adding a new step
+  const openAddStepModal = () => {
+    setEditingItem(null);
+    setItemTitle('');
+    setItemCategory('');
+    setItemStart('09:30 AM');
+    setItemEnd('01:00 PM');
+    setItemDuration('210');
+    setItemPriority('HIGH');
+    setIsStepModalOpen(true);
+  };
+
+  // Open modal for Editing an existing step
+  const openEditStepModal = (item: any) => {
+    setEditingItem(item);
+    setItemTitle(item.title || '');
+    setItemCategory(item.categoryId || '');
+    setItemStart(item.startTime || '09:30 AM');
+    setItemEnd(item.endTime || '01:00 PM');
+    setItemDuration(item.defaultDuration ? String(item.defaultDuration) : '60');
+    setItemPriority(item.priority || 'MEDIUM');
+    setIsStepModalOpen(true);
+  };
+
+  // When start or end time changes, auto calculate duration
+  const handleStartTimeChange = (val: string) => {
+    setItemStart(val);
+    const dur = calculateDuration(val, itemEnd);
+    setItemDuration(String(dur));
+  };
+
+  const handleEndTimeChange = (val: string) => {
+    setItemEnd(val);
+    const dur = calculateDuration(itemStart, val);
+    setItemDuration(String(dur));
+  };
+
+  // Quick Preset Click in Step Modal
+  const applyStepPreset = (preset: { title: string; start: string; end: string; priority: string }) => {
+    setItemTitle(preset.title);
+    setItemStart(preset.start);
+    setItemEnd(preset.end);
+    setItemDuration(String(calculateDuration(preset.start, preset.end)));
+    setItemPriority(preset.priority);
+  };
+
+  // Save Step (either Add or Edit)
+  const handleSaveStep = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedRoutine || !itemTitle.trim()) return;
+
+    try {
+      if (editingItem) {
+        // Edit existing step
+        const res = await api.put<any>(`/routines/items/${editingItem.id}`, {
+          title: itemTitle.trim(),
+          categoryId: itemCategory || null,
+          startTime: itemStart.trim(),
+          endTime: itemEnd.trim(),
+          defaultDuration: parseInt(itemDuration) || 30,
+          priority: itemPriority
+        });
+
+        const updatedItems = (selectedRoutine.items || []).map((it: any) =>
+          it.id === editingItem.id ? { ...it, ...res.item, category: categories.find(c => c.id === itemCategory) || null } : it
+        );
+
+        const updatedRoutine = { ...selectedRoutine, items: updatedItems };
+        setSelectedRoutine(updatedRoutine);
+        setRoutines(routines.map(r => r.id === selectedRoutine.id ? updatedRoutine : r));
+        showToast(`Updated "${itemTitle}"!`);
+      } else {
+        // Add new step
+        const res = await api.post<any>(`/routines/${selectedRoutine.id}/items`, {
+          title: itemTitle.trim(),
+          categoryId: itemCategory || null,
+          startTime: itemStart.trim(),
+          endTime: itemEnd.trim(),
+          defaultDuration: parseInt(itemDuration) || 30,
+          priority: itemPriority
+        });
+
+        const updatedRoutine = {
+          ...selectedRoutine,
+          items: [...(selectedRoutine.items || []), res.item]
+        };
+        setSelectedRoutine(updatedRoutine);
+        setRoutines(routines.map(r => r.id === selectedRoutine.id ? updatedRoutine : r));
+        showToast(`Added "${itemTitle}"!`);
+      }
+
+      setIsStepModalOpen(false);
+    } catch (err: any) {
+      console.error(err);
+      alert(err.message || 'Failed to save routine step');
+    }
+  };
+
+  const handleDeleteItem = async (itemId: string) => {
+    try {
+      await api.delete(`/routines/items/${itemId}`);
+      const updatedRoutine = {
+        ...selectedRoutine,
+        items: selectedRoutine.items.filter((i: any) => i.id !== itemId)
+      };
+      setSelectedRoutine(updatedRoutine);
+      setRoutines(routines.map(r => r.id === selectedRoutine.id ? updatedRoutine : r));
+      showToast('Step deleted');
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const handleSetDefault = async (routineId: string) => {
     try {
       await api.post(`/routines/${routineId}/default`, {});
@@ -265,45 +434,10 @@ export const Routine: React.FC = () => {
     }
   };
 
-  const handleAddItem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedRoutine) return;
-    try {
-      const res = await api.post<any>(`/routines/${selectedRoutine.id}/items`, {
-        title: itemTitle,
-        categoryId: itemCategory || null,
-        startTime: itemStart,
-        endTime: itemEnd,
-        defaultDuration: parseInt(itemDuration) || 30,
-        priority: itemPriority
-      });
-      const updatedRoutine = {
-        ...selectedRoutine,
-        items: [...(selectedRoutine.items || []), res.item]
-      };
-      setSelectedRoutine(updatedRoutine);
-      setRoutines(routines.map(r => r.id === selectedRoutine.id ? updatedRoutine : r));
-      setIsAddItemOpen(false);
-      setItemTitle('');
-      showToast('Added step to routine!');
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleDeleteItem = async (itemId: string) => {
-    try {
-      await api.delete(`/routines/items/${itemId}`);
-      const updatedRoutine = {
-        ...selectedRoutine,
-        items: selectedRoutine.items.filter((i: any) => i.id !== itemId)
-      };
-      setSelectedRoutine(updatedRoutine);
-      setRoutines(routines.map(r => r.id === selectedRoutine.id ? updatedRoutine : r));
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  // Sort routine steps chronologically by their start time
+  const sortedItems = [...(selectedRoutine?.items || [])].sort((a, b) => {
+    return parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime);
+  });
 
   return (
     <div className="space-y-6">
@@ -322,7 +456,7 @@ export const Routine: React.FC = () => {
             <span>Routine Builder & Templates</span>
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Design master daily routines (Morning, College, Coding, Dev, Night) that automatically populate your Today timeline.
+            Design master daily routines (Classes, Lunch, LeetCode, Dev, Sleep) that automatically populate your Today timeline.
           </p>
         </div>
 
@@ -370,7 +504,7 @@ export const Routine: React.FC = () => {
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-zinc-900 dark:text-white truncate max-w-[200px]">
+                  <h4 className="text-sm font-bold text-zinc-900 dark:text-white truncate max-w-[190px]">
                     {routine.name}
                   </h4>
                   {routine.isDefault && (
@@ -402,24 +536,35 @@ export const Routine: React.FC = () => {
           </div>
         </div>
 
-        {/* Selected Routine Item Details (8 cols) */}
+        {/* Selected Routine Details & Timeline (8 cols) */}
         <div className="lg:col-span-8 space-y-4">
           {selectedRoutine ? (
             <div className="rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-6 space-y-6">
-              {/* Routine Title and Action Bar */}
+              {/* Header with Title, Edit Routine details & Action Buttons */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-100 dark:border-zinc-800/60">
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white">
                       {selectedRoutine.name}
                     </h2>
+                    <button
+                      onClick={() => {
+                        setEditRoutineName(selectedRoutine.name || '');
+                        setEditRoutineDesc(selectedRoutine.description || '');
+                        setIsEditRoutineOpen(true);
+                      }}
+                      title="Edit routine name and description"
+                      className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                    >
+                      <Edit2 size={14} />
+                    </button>
                     {selectedRoutine.isDefault ? (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white">
                         ACTIVE DEFAULT
                       </span>
                     ) : null}
                   </div>
-                  <p className="text-xs text-zinc-500 mt-0.5">{selectedRoutine.description || 'Custom routine'}</p>
+                  <p className="text-xs text-zinc-500 mt-0.5">{selectedRoutine.description || 'Custom schedule'}</p>
                 </div>
 
                 <div className="flex items-center flex-wrap gap-2">
@@ -448,7 +593,7 @@ export const Routine: React.FC = () => {
 
                   {/* Add Step button */}
                   <button
-                    onClick={() => setIsAddItemOpen(true)}
+                    onClick={openAddStepModal}
                     className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition-all"
                   >
                     <Plus size={14} />
@@ -468,20 +613,23 @@ export const Routine: React.FC = () => {
                 </div>
               </div>
 
-              {/* Items List */}
+              {/* Items List (Chronologically Ordered with Edit & Delete on each) */}
               <div className="space-y-2">
-                {(selectedRoutine.items || []).length > 0 ? (
+                {sortedItems.length > 0 ? (
                   <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-                    {(selectedRoutine.items || []).map((item: any, idx: number) => (
-                      <div key={item.id} className="py-3.5 flex items-center justify-between gap-4 group hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30 px-3 rounded-xl transition-colors">
-                        <div className="flex items-center gap-3.5 min-w-0">
+                    {sortedItems.map((item: any, idx: number) => (
+                      <div
+                        key={item.id}
+                        className="py-3.5 flex items-center justify-between gap-4 group hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30 px-3 rounded-2xl transition-all"
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
                           <span className="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-[11px] font-bold text-zinc-500 flex items-center justify-center shrink-0">
                             {idx + 1}
                           </span>
-                          <span className="font-mono text-xs font-bold text-emerald-500 w-28 shrink-0">
+                          <span className="font-mono text-xs font-bold text-emerald-500 w-36 shrink-0">
                             {item.startTime} – {item.endTime}
                           </span>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <p className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white truncate">
                               {item.title}
                             </p>
@@ -500,22 +648,33 @@ export const Routine: React.FC = () => {
                           </div>
                         </div>
 
-                        <button
-                          onClick={() => handleDeleteItem(item.id)}
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity"
-                          title="Delete step"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        {/* Action Buttons: Edit and Delete */}
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            onClick={() => openEditStepModal(item)}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all opacity-80 group-hover:opacity-100"
+                            title="Edit this step"
+                          >
+                            <Edit2 size={13} />
+                            <span className="hidden sm:inline">Edit</span>
+                          </button>
+                          <button
+                            onClick={() => handleDeleteItem(item.id)}
+                            className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors opacity-80 group-hover:opacity-100"
+                            title="Delete step"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
                 ) : (
                   <div className="py-12 text-center rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800">
                     <p className="text-sm font-bold text-zinc-700 dark:text-zinc-300">No steps in this routine yet</p>
-                    <p className="text-xs text-zinc-500 mt-1 mb-3">Add daily activities like LeetCode, Classes, Dev & Sleep.</p>
+                    <p className="text-xs text-zinc-500 mt-1 mb-3">Add activities like College Classes, Lunch, LeetCode, Dev & Sleep.</p>
                     <button
-                      onClick={() => setIsAddItemOpen(true)}
+                      onClick={openAddStepModal}
                       className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
                     >
                       <Plus size={14} /> Add First Step
@@ -533,7 +692,248 @@ export const Routine: React.FC = () => {
       </div>
 
       {/* ========================================================= */}
-      {/* 🚀 NEW ROUTINE MODAL (FULLY FUNCTIONAL & BEAUTIFULLY STYLED) */}
+      {/* 🚀 STEP MODAL (ADD & EDIT WITH INSTANT DURATION CALCULATION) */}
+      {/* ========================================================= */}
+      {isStepModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-lg rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl p-6 sm:p-7 relative max-h-[90vh] overflow-y-auto">
+            <button
+              onClick={() => setIsStepModalOpen(false)}
+              className="absolute top-5 right-5 text-zinc-400 hover:text-white p-1 rounded-lg transition-colors"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="flex items-center gap-2.5 mb-2">
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                {editingItem ? <Edit2 size={18} /> : <Plus size={18} />}
+              </div>
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-white">
+                {editingItem ? 'Edit Routine Step' : 'Add Routine Step'}
+              </h3>
+            </div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4">
+              Set exact start & end times (e.g. 09:30 AM – 01:00 PM) for your routine.
+            </p>
+
+            {/* Quick 1-Click Common Presets for fast entry */}
+            {!editingItem && (
+              <div className="mb-5 space-y-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  Quick Presets (Click to Auto-Fill)
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => applyStepPreset({ title: 'College Classes & Academic Lectures', start: '09:30 AM', end: '01:00 PM', priority: 'HIGH' })}
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                  >
+                    🎓 College (09:30 AM – 01:00 PM)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyStepPreset({ title: 'Lunch & Relaxation Break', start: '01:00 PM', end: '02:00 PM', priority: 'MEDIUM' })}
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                  >
+                    🍱 Lunch (01:00 PM – 02:00 PM)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyStepPreset({ title: 'Daily LeetCode Problem of the Day', start: '04:00 PM', end: '05:30 PM', priority: 'URGENT' })}
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                  >
+                    💻 LeetCode (04:00 PM – 05:30 PM)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyStepPreset({ title: 'Full-Stack Project Development', start: '07:30 PM', end: '09:30 PM', priority: 'HIGH' })}
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                  >
+                    🚀 Dev Sprint (07:30 PM – 09:30 PM)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyStepPreset({ title: 'Evening Walk & Workout', start: '06:00 PM', end: '07:00 PM', priority: 'MEDIUM' })}
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                  >
+                    🏃 Workout (06:00 PM – 07:00 PM)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyStepPreset({ title: 'Dinner & Relaxation', start: '09:30 PM', end: '10:30 PM', priority: 'LOW' })}
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                  >
+                    🍽️ Dinner (09:30 PM – 10:30 PM)
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveStep} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-400 mb-1">Step Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. College Classes, Lunch, LeetCode, Dev..."
+                  value={itemTitle}
+                  onChange={(e) => setItemTitle(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              {/* Start & End Time Inputs */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-400 mb-1">Start Time (12h format)</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="09:30 AM"
+                    value={itemStart}
+                    onChange={(e) => handleStartTimeChange(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-emerald-400 focus:outline-none focus:border-emerald-500"
+                  />
+                  <span className="text-[10px] text-zinc-500 mt-1 block">e.g. 09:30 AM, 01:00 PM</span>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-400 mb-1">End Time (12h format)</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="01:00 PM"
+                    value={itemEnd}
+                    onChange={(e) => handleEndTimeChange(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-emerald-400 focus:outline-none focus:border-emerald-500"
+                  />
+                  <span className="text-[10px] text-zinc-500 mt-1 block">e.g. 01:00 PM, 02:00 PM</span>
+                </div>
+              </div>
+
+              {/* Duration & Priority */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-400 mb-1">
+                    Duration (Minutes, Auto-calculated)
+                  </label>
+                  <input
+                    type="number"
+                    value={itemDuration}
+                    onChange={(e) => setItemDuration(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-400 mb-1">Priority</label>
+                  <select
+                    value={itemPriority}
+                    onChange={(e) => setItemPriority(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  >
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HIGH">High</option>
+                    <option value="URGENT">Urgent</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Category */}
+              <div>
+                <label className="block text-xs font-semibold text-zinc-400 mb-1">Category</label>
+                <select
+                  value={itemCategory}
+                  onChange={(e) => setItemCategory(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                >
+                  <option value="">Default (General)</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                <button
+                  type="button"
+                  onClick={() => setIsStepModalOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl text-zinc-400 hover:text-zinc-200"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition-all"
+                >
+                  <Check size={14} />
+                  <span>{editingItem ? 'Save Changes' : 'Add Step'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* ✏️ EDIT ROUTINE NAME & DESCRIPTION MODAL */}
+      {/* ========================================================= */}
+      {isEditRoutineOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-md rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl p-6 relative">
+            <button
+              onClick={() => setIsEditRoutineOpen(false)}
+              className="absolute top-5 right-5 text-zinc-400 hover:text-white p-1 rounded-lg transition-colors"
+            >
+              <X size={20} />
+            </button>
+
+            <h3 className="text-base font-bold text-zinc-900 dark:text-white mb-1">Edit Routine Details</h3>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4">Rename routine or change its summary.</p>
+
+            <form onSubmit={handleUpdateRoutineDetails} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-400 mb-1">Routine Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editRoutineName}
+                  onChange={(e) => setEditRoutineName(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-zinc-400 mb-1">Description</label>
+                <textarea
+                  rows={2}
+                  value={editRoutineDesc}
+                  onChange={(e) => setEditRoutineDesc(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500 resize-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditRoutineOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl text-zinc-400 hover:text-zinc-200"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20"
+                >
+                  Save Details
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* 🚀 NEW ROUTINE MODAL */}
       {/* ========================================================= */}
       {isAddRoutineOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
@@ -598,7 +998,7 @@ export const Routine: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Weekend Coding Sprint"
+                  placeholder="e.g. My College & Coding Schedule"
                   value={routineName}
                   onChange={(e) => setRoutineName(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
@@ -609,7 +1009,7 @@ export const Routine: React.FC = () => {
                 <label className="block text-xs font-semibold text-zinc-400 mb-1">Description (Optional)</label>
                 <textarea
                   rows={2}
-                  placeholder="e.g. Dedicated schedule for deep LeetCode practice and full-stack project building"
+                  placeholder="e.g. 09:30 AM to 01:00 PM college class, 1:00 PM lunch, evening LeetCode..."
                   value={routineDesc}
                   onChange={(e) => setRoutineDesc(e.target.value)}
                   className="w-full px-3.5 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500 resize-none"
@@ -655,109 +1055,6 @@ export const Routine: React.FC = () => {
                       <span>Create Routine</span>
                     </>
                   )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* ADD STEP MODAL */}
-      {/* ========================================================= */}
-      {isAddItemOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 relative">
-            <button onClick={() => setIsAddItemOpen(false)} className="absolute top-4 right-4 text-zinc-400">
-              <X size={18} />
-            </button>
-            <h3 className="text-base font-bold text-zinc-900 dark:text-white mb-4">Add Routine Step</h3>
-            <form onSubmit={handleAddItem} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-zinc-400 mb-1">Step Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. LeetCode & DSA Practice"
-                  value={itemTitle}
-                  onChange={(e) => setItemTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-800 bg-zinc-950 text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-400 mb-1">Start Time</label>
-                  <input
-                    type="text"
-                    value={itemStart}
-                    onChange={(e) => setItemStart(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-800 bg-zinc-950 text-white focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-400 mb-1">End Time</label>
-                  <input
-                    type="text"
-                    value={itemEnd}
-                    onChange={(e) => setItemEnd(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-800 bg-zinc-950 text-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-400 mb-1">Duration (Mins)</label>
-                  <input
-                    type="number"
-                    value={itemDuration}
-                    onChange={(e) => setItemDuration(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-800 bg-zinc-950 text-white focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-400 mb-1">Priority</label>
-                  <select
-                    value={itemPriority}
-                    onChange={(e) => setItemPriority(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-800 bg-zinc-950 text-white focus:outline-none"
-                  >
-                    <option value="LOW">Low</option>
-                    <option value="MEDIUM">Medium</option>
-                    <option value="HIGH">High</option>
-                    <option value="URGENT">Urgent</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-zinc-400 mb-1">Category</label>
-                <select
-                  value={itemCategory}
-                  onChange={(e) => setItemCategory(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-800 bg-zinc-950 text-white focus:outline-none"
-                >
-                  <option value="">Default (General)</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddItemOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl text-zinc-400"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white"
-                >
-                  Add Step
                 </button>
               </div>
             </form>

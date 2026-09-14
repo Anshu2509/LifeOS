@@ -104,6 +104,54 @@ router.post('/:id/items', authenticate, async (req: AuthRequest, res, next) => {
   }
 });
 
+router.put('/items/:itemId', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const { title, description, categoryId, startTime, endTime, defaultDuration, priority, icon, order } = req.body;
+    const item = await prisma.routineItem.update({
+      where: { id: (req.params.itemId as string) },
+      data: {
+        title: title !== undefined ? title : undefined,
+        description: description !== undefined ? description : undefined,
+        categoryId: categoryId !== undefined ? (categoryId || null) : undefined,
+        startTime: startTime !== undefined ? startTime : undefined,
+        endTime: endTime !== undefined ? endTime : undefined,
+        defaultDuration: defaultDuration !== undefined ? parseInt(defaultDuration) : undefined,
+        priority: priority !== undefined ? priority : undefined,
+        icon: icon !== undefined ? icon : undefined,
+        order: order !== undefined ? parseInt(order) : undefined
+      },
+      include: { category: true }
+    });
+    res.json({ success: true, item });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.put('/:id/items/:itemId', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const { title, description, categoryId, startTime, endTime, defaultDuration, priority, icon, order } = req.body;
+    const item = await prisma.routineItem.update({
+      where: { id: (req.params.itemId as string) },
+      data: {
+        title: title !== undefined ? title : undefined,
+        description: description !== undefined ? description : undefined,
+        categoryId: categoryId !== undefined ? (categoryId || null) : undefined,
+        startTime: startTime !== undefined ? startTime : undefined,
+        endTime: endTime !== undefined ? endTime : undefined,
+        defaultDuration: defaultDuration !== undefined ? parseInt(defaultDuration) : undefined,
+        priority: priority !== undefined ? priority : undefined,
+        icon: icon !== undefined ? icon : undefined,
+        order: order !== undefined ? parseInt(order) : undefined
+      },
+      include: { category: true }
+    });
+    res.json({ success: true, item });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.post('/:id/apply-to-today', authenticate, async (req: AuthRequest, res, next) => {
   try {
     const routine = await prisma.routine.findFirst({
