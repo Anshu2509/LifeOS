@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
 import { PlatformLinksBar } from '../components/common/PlatformLinksBar';
+import { getLocalDateString } from '../utils/date';
 import {
   Plus,
   Trash2,
@@ -447,7 +448,9 @@ export const Routine: React.FC = () => {
   const handleApplyToToday = async (routineId: string) => {
     setApplyLoading(true);
     try {
-      const res = await api.post<any>(`/routines/${routineId}/apply-to-today`, {});
+      const res = await api.post<any>(`/routines/${routineId}/apply-to-today`, {
+        date: getLocalDateString()
+      });
       showToast(res.message || 'Applied to Today timeline!');
     } catch (err: any) {
       console.error(err);

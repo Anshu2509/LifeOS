@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Calendar
 } from 'lucide-react';
+import { getLocalDateString } from '../utils/date';
 
 export const Tasks: React.FC = () => {
   const [tasks, setTasks] = useState<any[]>([]);
@@ -18,7 +19,7 @@ export const Tasks: React.FC = () => {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState('MEDIUM');
-  const [dueDate, setDueDate] = useState(new Date().toISOString().split('T')[0]);
+  const [dueDate, setDueDate] = useState(getLocalDateString());
 
   const fetchTasks = async () => {
     try {

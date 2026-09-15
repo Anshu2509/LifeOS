@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { PlatformLinksBar } from '../components/common/PlatformLinksBar';
+import { getLocalDateString, addDaysToDateString, formatReadableDate } from '../utils/date';
 
 function parseTimeToMinutes(t?: string | null): number {
   if (!t) return 0;
@@ -64,7 +65,7 @@ export const Today: React.FC = () => {
   const gfgUrl = settings?.gfgUrl || 'https://www.geeksforgeeks.org/user/anshuraj/';
   const portfolioUrl = settings?.portfolioUrl || 'https://anshu2509.github.io';
 
-  const [currentDate, setCurrentDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [currentDate, setCurrentDate] = useState<string>(getLocalDateString());
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
@@ -195,14 +196,26 @@ export const Today: React.FC = () => {
     }
   };
 
+  const isTodayDate = currentDate === getLocalDateString();
+
+  // Live Midnight Watcher: The moment user's clock hits 12:00:00 AM midnight, automatically rollover to the new day!
+  useEffect(() => {
+    const checkMidnight = () => {
+      const nowToday = getLocalDateString();
+      if (isTodayDate && currentDate !== nowToday) {
+        setCurrentDate(nowToday);
+        showToast('🌙 Midnight reached! Switched timeline to new day.');
+      }
+    };
+    const timer = setInterval(checkMidnight, 1000);
+    return () => clearInterval(timer);
+  }, [currentDate, isTodayDate]);
+
   // Date Navigation
   const changeDate = (days: number) => {
-    const d = new Date(currentDate);
-    d.setDate(d.getDate() + days);
-    setCurrentDate(d.toISOString().split('T')[0]);
+    const nextDate = addDaysToDateString(currentDate, days);
+    setCurrentDate(nextDate);
   };
-
-  const isTodayDate = currentDate === new Date().toISOString().split('T')[0];
 
   const breakdown = data?.breakdown || { score: 84, routineCompletionRate: 0.78, totalFocusMinutes: 342 };
   const activities = data?.activities || [];
@@ -259,8 +272,8 @@ export const Today: React.FC = () => {
               <ChevronLeft size={16} />
             </button>
 
-            <span className="px-3 text-xs font-mono font-bold text-zinc-900 dark:text-white min-w-[100px] text-center">
-              {isTodayDate ? 'Today' : currentDate}
+            <span className="px-3 text-xs font-mono font-bold text-zinc-900 dark:text-white min-w-[120px] text-center">
+              {isTodayDate ? `Today (${formatReadableDate(currentDate)})` : formatReadableDate(currentDate)}
             </span>
 
             <button
@@ -274,7 +287,7 @@ export const Today: React.FC = () => {
 
           {!isTodayDate && (
             <button
-              onClick={() => setCurrentDate(new Date().toISOString().split('T')[0])}
+              onClick={() => setCurrentDate(getLocalDateString())}
               className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 text-zinc-700 dark:text-zinc-300"
             >
               Back to Today

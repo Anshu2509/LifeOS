@@ -10,11 +10,12 @@ import {
   Clock,
   Sparkles
 } from 'lucide-react';
+import { getLocalDateString } from '../utils/date';
 
 export const CalendarPage: React.FC = () => {
-  const [currentMonth, setCurrentMonth] = useState<string>(new Date().toISOString().substring(0, 7)); // YYYY-MM
+  const [currentMonth, setCurrentMonth] = useState<string>(getLocalDateString().substring(0, 7)); // YYYY-MM
   const [calendarData, setCalendarData] = useState<any>({ activities: [], tasks: [], habitLogs: [], reports: [] });
-  const [selectedDay, setSelectedDay] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [selectedDay, setSelectedDay] = useState<string>(getLocalDateString());
   const [loading, setLoading] = useState(true);
 
   const fetchCalendar = async (monthStr: string) => {
@@ -102,7 +103,7 @@ export const CalendarPage: React.FC = () => {
               const dayNum = i + 1;
               const dateStr = `${currentMonth}-${String(dayNum).padStart(2, '0')}`;
               const isSelected = selectedDay === dateStr;
-              const isToday = dateStr === new Date().toISOString().split('T')[0];
+              const isToday = dateStr === getLocalDateString();
 
               const actCount = (calendarData.activities || []).filter((a: any) => a.scheduledDate === dateStr).length;
               const report = (calendarData.reports || []).find((r: any) => r.date === dateStr);

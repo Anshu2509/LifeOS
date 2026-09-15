@@ -9,6 +9,7 @@ import {
   Sparkles,
   Award
 } from 'lucide-react';
+import { getLocalDateString } from '../utils/date';
 
 export const Habits: React.FC = () => {
   const [habits, setHabits] = useState<any[]>([]);
@@ -69,14 +70,14 @@ export const Habits: React.FC = () => {
   const past7Days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(today);
     d.setDate(d.getDate() - (6 - i));
-    return d.toISOString().split('T')[0];
+    return getLocalDateString(d);
   });
 
   // Generate 150 days SVG matrix
   const days150 = Array.from({ length: 150 }, (_, i) => {
     const d = new Date(today);
     d.setDate(d.getDate() - (149 - i));
-    const dStr = d.toISOString().split('T')[0];
+    const dStr = getLocalDateString(d);
     const match = heatmapData.find(h => h.date === dStr);
     return {
       date: dStr,
@@ -180,7 +181,7 @@ export const Habits: React.FC = () => {
               <div className="grid grid-cols-7 gap-2">
                 {past7Days.map((dateStr) => {
                   const isDone = habit.logs?.some((l: any) => l.date === dateStr && l.isCompleted);
-                  const isToday = dateStr === new Date().toISOString().split('T')[0];
+                  const isToday = dateStr === getLocalDateString();
                   const dayName = new Date(dateStr).toLocaleDateString('en-US', { weekday: 'narrow' });
 
                   return (

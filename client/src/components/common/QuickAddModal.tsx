@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '../../api/client';
+import { getLocalDateString } from '../../utils/date';
 import {
   X,
   CalendarCheck2,
@@ -28,7 +29,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose, o
   // Task form
   const [taskTitle, setTaskTitle] = useState('');
   const [taskPriority, setTaskPriority] = useState('MEDIUM');
-  const [taskDueDate, setTaskDueDate] = useState(new Date().toISOString().split('T')[0]);
+  const [taskDueDate, setTaskDueDate] = useState(getLocalDateString());
 
   // LeetCode form
   const [lcTitle, setLcTitle] = useState('');
@@ -52,7 +53,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose, o
           title: actTitle,
           startTime: actStartTime,
           endTime: actEndTime,
-          expectedDuration: parseInt(actDuration) || 60
+          expectedDuration: parseInt(actDuration) || 60,
+          scheduledDate: getLocalDateString()
         });
       } else if (activeTab === 'task') {
         await api.post('/tasks', {

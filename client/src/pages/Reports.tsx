@@ -22,10 +22,11 @@ import {
   Cell,
   Tooltip
 } from 'recharts';
+import { getLocalDateString } from '../utils/date';
 
 export const Reports: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'daily' | 'weekly' | 'monthly'>('daily');
-  const [dateStr, setDateStr] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [dateStr, setDateStr] = useState<string>(getLocalDateString());
   const [dailyData, setDailyData] = useState<any>(null);
   const [weeklyData, setWeeklyData] = useState<any>(null);
   const [monthlyData, setMonthlyData] = useState<any>(null);
