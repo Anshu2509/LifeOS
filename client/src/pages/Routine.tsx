@@ -41,6 +41,27 @@ interface RoutinePreset {
 
 const ROUTINE_PRESETS: RoutinePreset[] = [
   {
+    id: 'btech_night_owl',
+    name: 'B.Tech Night Owl (12:00 AM Day-Start)',
+    badge: '12:00 AM Start 🌙',
+    icon: Moon,
+    desc: 'Starts sharp at 12:00 AM midnight. Midnight LeetCode & Dev, sleep till morning, 9:30 AM - 1:00 PM college, 1:00 - 2:00 PM lunch, and evening sprints.',
+    steps: [
+      { title: 'Midnight LeetCode & DSA Problem Solving', start: '12:00 AM', end: '02:00 AM', duration: 120, priority: 'URGENT' },
+      { title: 'Full-Stack Project Dev Sprint', start: '02:00 AM', end: '03:30 AM', duration: 90, priority: 'HIGH' },
+      { title: 'Deep Sleep & Recovery', start: '03:30 AM', end: '08:45 AM', duration: 315, priority: 'HIGH' },
+      { title: 'Morning Refreshment & Quick Breakfast', start: '08:45 AM', end: '09:20 AM', duration: 35, priority: 'MEDIUM' },
+      { title: 'College Classes & Academic Lectures', start: '09:30 AM', end: '01:00 PM', duration: 210, priority: 'HIGH' },
+      { title: 'Lunch Break & Campus Rest', start: '01:00 PM', end: '02:00 PM', duration: 60, priority: 'MEDIUM' },
+      { title: 'College Labs / Practicals / Library Study', start: '02:00 PM', end: '04:00 PM', duration: 120, priority: 'MEDIUM' },
+      { title: 'Evening LeetCode POTD & Problem Revision', start: '04:30 PM', end: '06:00 PM', duration: 90, priority: 'URGENT' },
+      { title: 'Evening Workout / Gym / Walk', start: '06:00 PM', end: '07:15 PM', duration: 75, priority: 'MEDIUM' },
+      { title: 'Dev Project Coding & Tech Exploration', start: '07:30 PM', end: '10:00 PM', duration: 150, priority: 'HIGH' },
+      { title: 'Dinner & Relaxation', start: '10:00 PM', end: '11:00 PM', duration: 60, priority: 'LOW' },
+      { title: 'Day Review & Midnight Sprint Prep', start: '11:00 PM', end: '12:00 AM', duration: 60, priority: 'MEDIUM' }
+    ]
+  },
+  {
     id: 'blank',
     name: 'Custom Blank Routine',
     badge: 'Empty',
@@ -132,11 +153,22 @@ export const Routine: React.FC = () => {
 
   // New routine modal
   const [isAddRoutineOpen, setIsAddRoutineOpen] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('blank');
-  const [routineName, setRoutineName] = useState('');
-  const [routineDesc, setRoutineDesc] = useState('');
+  const [selectedTemplate, setSelectedTemplate] = useState<string>('btech_night_owl');
+  const [routineName, setRoutineName] = useState('B.Tech Night Owl (12:00 AM Day-Start)');
+  const [routineDesc, setRoutineDesc] = useState(
+    'Starts sharp at 12:00 AM midnight. Midnight LeetCode & Dev, sleep till morning, 9:30 AM - 1:00 PM college, 1:00 - 2:00 PM lunch, and evening sprints.'
+  );
   const [isDefaultRoutine, setIsDefaultRoutine] = useState(false);
   const [creatingRoutine, setCreatingRoutine] = useState(false);
+
+  const openAddRoutineModal = () => {
+    const nightOwlPreset = ROUTINE_PRESETS.find(p => p.id === 'btech_night_owl');
+    setSelectedTemplate('btech_night_owl');
+    setRoutineName(nightOwlPreset ? nightOwlPreset.name : 'B.Tech Night Owl (12:00 AM Day-Start)');
+    setRoutineDesc(nightOwlPreset ? nightOwlPreset.desc : '');
+    setIsDefaultRoutine(routines.length === 0);
+    setIsAddRoutineOpen(true);
+  };
 
   // Edit routine title modal
   const [isEditRoutineOpen, setIsEditRoutineOpen] = useState(false);
@@ -225,6 +257,8 @@ export const Routine: React.FC = () => {
         }
       }
 
+      createdItems.sort((a, b) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime));
+
       const newRoutine = {
         ...res.routine,
         isDefault: isDefaultRoutine || routines.length === 0,
@@ -241,7 +275,7 @@ export const Routine: React.FC = () => {
       setRoutineName('');
       setRoutineDesc('');
       setIsDefaultRoutine(false);
-      setSelectedTemplate('blank');
+      setSelectedTemplate('btech_night_owl');
       showToast(`Created routine "${newRoutine.name}" successfully!`);
     } catch (err: any) {
       console.error('Failed to create routine', err);
@@ -337,9 +371,11 @@ export const Routine: React.FC = () => {
           priority: itemPriority
         });
 
-        const updatedItems = (selectedRoutine.items || []).map((it: any) =>
-          it.id === editingItem.id ? { ...it, ...res.item, category: categories.find(c => c.id === itemCategory) || null } : it
-        );
+        const updatedItems = (selectedRoutine.items || [])
+          .map((it: any) =>
+            it.id === editingItem.id ? { ...it, ...res.item, category: categories.find(c => c.id === itemCategory) || null } : it
+          )
+          .sort((a: any, b: any) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime));
 
         const updatedRoutine = { ...selectedRoutine, items: updatedItems };
         setSelectedRoutine(updatedRoutine);
@@ -356,9 +392,12 @@ export const Routine: React.FC = () => {
           priority: itemPriority
         });
 
+        const updatedItems = [...(selectedRoutine.items || []), res.item]
+          .sort((a: any, b: any) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime));
+
         const updatedRoutine = {
           ...selectedRoutine,
-          items: [...(selectedRoutine.items || []), res.item]
+          items: updatedItems
         };
         setSelectedRoutine(updatedRoutine);
         setRoutines(routines.map(r => r.id === selectedRoutine.id ? updatedRoutine : r));
@@ -461,13 +500,7 @@ export const Routine: React.FC = () => {
         </div>
 
         <button
-          onClick={() => {
-            setSelectedTemplate('blank');
-            setRoutineName('');
-            setRoutineDesc('');
-            setIsDefaultRoutine(routines.length === 0);
-            setIsAddRoutineOpen(true);
-          }}
+          onClick={openAddRoutineModal}
           className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition-all active:scale-95"
         >
           <Plus size={15} />
@@ -485,7 +518,7 @@ export const Routine: React.FC = () => {
           <div className="flex items-center justify-between px-1">
             <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">Your Routines ({routines.length})</h3>
             <button
-              onClick={() => setIsAddRoutineOpen(true)}
+              onClick={openAddRoutineModal}
               className="text-[11px] font-bold text-emerald-500 hover:text-emerald-400 flex items-center gap-1"
             >
               <Plus size={12} /> Add
@@ -525,7 +558,7 @@ export const Routine: React.FC = () => {
 
             {routines.length === 0 && !loading && (
               <div
-                onClick={() => setIsAddRoutineOpen(true)}
+                onClick={openAddRoutineModal}
                 className="p-8 text-center rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 hover:border-emerald-500/50 cursor-pointer transition-colors"
               >
                 <Plus size={24} className="mx-auto text-zinc-400 mb-2" />
@@ -725,45 +758,80 @@ export const Routine: React.FC = () => {
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
+                    onClick={() => applyStepPreset({ title: 'Midnight LeetCode & DSA Problem Solving', start: '12:00 AM', end: '02:00 AM', priority: 'URGENT' })}
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                  >
+                    🌙 Midnight LeetCode (12:00 AM – 02:00 AM)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyStepPreset({ title: 'Full-Stack Project Dev Sprint', start: '02:00 AM', end: '03:30 AM', priority: 'HIGH' })}
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                  >
+                    🚀 Midnight Dev (02:00 AM – 03:30 AM)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyStepPreset({ title: 'Deep Sleep & Recovery', start: '03:30 AM', end: '08:45 AM', priority: 'HIGH' })}
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                  >
+                    😴 Sleep & Rest (03:30 AM – 08:45 AM)
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => applyStepPreset({ title: 'College Classes & Academic Lectures', start: '09:30 AM', end: '01:00 PM', priority: 'HIGH' })}
                     className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
                   >
-                    🎓 College (09:30 AM – 01:00 PM)
+                    🎓 College Classes (09:30 AM – 01:00 PM)
                   </button>
                   <button
                     type="button"
-                    onClick={() => applyStepPreset({ title: 'Lunch & Relaxation Break', start: '01:00 PM', end: '02:00 PM', priority: 'MEDIUM' })}
+                    onClick={() => applyStepPreset({ title: 'Lunch Break & Campus Rest', start: '01:00 PM', end: '02:00 PM', priority: 'MEDIUM' })}
                     className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
                   >
-                    🍱 Lunch (01:00 PM – 02:00 PM)
+                    🍱 Lunch Break (01:00 PM – 02:00 PM)
                   </button>
                   <button
                     type="button"
-                    onClick={() => applyStepPreset({ title: 'Daily LeetCode Problem of the Day', start: '04:00 PM', end: '05:30 PM', priority: 'URGENT' })}
+                    onClick={() => applyStepPreset({ title: 'College Labs / Practicals / Library', start: '02:00 PM', end: '04:00 PM', priority: 'MEDIUM' })}
                     className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
                   >
-                    💻 LeetCode (04:00 PM – 05:30 PM)
+                    🔬 Labs & Practical (02:00 PM – 04:00 PM)
                   </button>
                   <button
                     type="button"
-                    onClick={() => applyStepPreset({ title: 'Full-Stack Project Development', start: '07:30 PM', end: '09:30 PM', priority: 'HIGH' })}
+                    onClick={() => applyStepPreset({ title: 'Evening LeetCode POTD & Revision', start: '04:30 PM', end: '06:00 PM', priority: 'URGENT' })}
                     className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
                   >
-                    🚀 Dev Sprint (07:30 PM – 09:30 PM)
+                    💻 LeetCode POTD (04:30 PM – 06:00 PM)
                   </button>
                   <button
                     type="button"
-                    onClick={() => applyStepPreset({ title: 'Evening Walk & Workout', start: '06:00 PM', end: '07:00 PM', priority: 'MEDIUM' })}
+                    onClick={() => applyStepPreset({ title: 'Evening Workout & Gym', start: '06:00 PM', end: '07:15 PM', priority: 'MEDIUM' })}
                     className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
                   >
-                    🏃 Workout (06:00 PM – 07:00 PM)
+                    🏃 Workout (06:00 PM – 07:15 PM)
                   </button>
                   <button
                     type="button"
-                    onClick={() => applyStepPreset({ title: 'Dinner & Relaxation', start: '09:30 PM', end: '10:30 PM', priority: 'LOW' })}
+                    onClick={() => applyStepPreset({ title: 'Dev Project Coding & Tech Exploration', start: '07:30 PM', end: '10:00 PM', priority: 'HIGH' })}
                     className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
                   >
-                    🍽️ Dinner (09:30 PM – 10:30 PM)
+                    🛠️ Dev Sprint (07:30 PM – 10:00 PM)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyStepPreset({ title: 'Dinner & Relaxation', start: '10:00 PM', end: '11:00 PM', priority: 'LOW' })}
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                  >
+                    🍽️ Dinner (10:00 PM – 11:00 PM)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyStepPreset({ title: 'Day Review & Midnight Sprint Prep', start: '11:00 PM', end: '12:00 AM', priority: 'MEDIUM' })}
+                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                  >
+                    📚 Midnight Prep (11:00 PM – 12:00 AM)
                   </button>
                 </div>
               </div>
@@ -977,8 +1045,8 @@ export const Routine: React.FC = () => {
                       <div className="flex items-center justify-between mb-1.5">
                         <div className="flex items-center gap-2">
                           <Icon size={16} className={isSelected ? 'text-emerald-400' : 'text-zinc-400'} />
-                          <span className="text-xs font-bold text-zinc-900 dark:text-white leading-tight">
-                            {preset.name.split(' ')[0]}
+                          <span className="text-xs font-bold text-zinc-900 dark:text-white leading-tight line-clamp-1">
+                            {preset.name}
                           </span>
                         </div>
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">

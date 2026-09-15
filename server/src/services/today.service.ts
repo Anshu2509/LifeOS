@@ -2,6 +2,18 @@ import { prisma } from '../prisma';
 import { ActivityStatus } from '@prisma/client';
 import { ProductivityService } from './productivity.service';
 
+function parseTimeToMinutes(t?: string | null): number {
+  if (!t) return 0;
+  const match = t.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return 0;
+  let h = parseInt(match[1]);
+  const m = parseInt(match[2]);
+  const ampm = match[3]?.toUpperCase();
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0; // Sharp 12:00 AM Midnight = 0 minutes
+  return h * 60 + m;
+}
+
 export class TodayService {
   static async getTodaySchedule(userId: string, dateStr: string) {
     let activities = await prisma.activity.findMany({
@@ -14,11 +26,13 @@ export class TodayService {
     if (activities.length === 0) {
       const defaultRoutine = await prisma.routine.findFirst({
         where: { userId, isDefault: true, isActive: true },
-        include: { items: { orderBy: { order: 'asc' } } }
+        include: { items: true }
       });
 
       if (defaultRoutine && defaultRoutine.items.length > 0) {
-        for (const item of defaultRoutine.items) {
+        const sortedItems = [...defaultRoutine.items].sort((a, b) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime));
+        let idx = 1;
+        for (const item of sortedItems) {
           await prisma.activity.create({
             data: {
               userId,
@@ -33,7 +47,7 @@ export class TodayService {
               priority: item.priority,
               status: ActivityStatus.NOT_STARTED,
               icon: item.icon,
-              order: item.order
+              order: idx++
             }
           });
         }
@@ -47,6 +61,8 @@ export class TodayService {
     }
 
     const breakdown = await ProductivityService.calculateForDate(userId, dateStr);
+
+    activities.sort((a, b) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime));
 
     return {
       date: dateStr,

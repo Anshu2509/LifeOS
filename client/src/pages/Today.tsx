@@ -34,6 +34,26 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { PlatformLinksBar } from '../components/common/PlatformLinksBar';
 
+function parseTimeToMinutes(t?: string | null): number {
+  if (!t) return 0;
+  const match = t.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return 0;
+  let h = parseInt(match[1]);
+  const m = parseInt(match[2]);
+  const ampm = match[3]?.toUpperCase();
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0; // Sharp 12:00 AM Midnight = 0 minutes!
+  return h * 60 + m;
+}
+
+function calculateDuration(start: string, end: string): number {
+  const s = parseTimeToMinutes(start);
+  const e = parseTimeToMinutes(end);
+  let diff = e - s;
+  if (diff < 0) diff += 24 * 60; // wraps past midnight
+  return diff > 0 ? diff : 30;
+}
+
 export const Today: React.FC = () => {
   const { user } = useAuth();
   const settings = user?.settings;
@@ -54,9 +74,28 @@ export const Today: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newCategory, setNewCategory] = useState('');
-  const [newStartTime, setNewStartTime] = useState('09:00 AM');
-  const [newEndTime, setNewEndTime] = useState('10:00 AM');
-  const [newDuration, setNewDuration] = useState('60');
+  const [newStartTime, setNewStartTime] = useState('12:00 AM');
+  const [newEndTime, setNewEndTime] = useState('02:00 AM');
+  const [newDuration, setNewDuration] = useState('120');
+
+  const handleStartTimeChange = (val: string) => {
+    setNewStartTime(val);
+    const dur = calculateDuration(val, newEndTime);
+    setNewDuration(String(dur));
+  };
+
+  const handleEndTimeChange = (val: string) => {
+    setNewEndTime(val);
+    const dur = calculateDuration(newStartTime, val);
+    setNewDuration(String(dur));
+  };
+
+  const applyActivityPreset = (preset: { title: string; start: string; end: string; duration: number }) => {
+    setNewTitle(preset.title);
+    setNewStartTime(preset.start);
+    setNewEndTime(preset.end);
+    setNewDuration(String(preset.duration));
+  };
 
   const fetchToday = async (dateStr: string) => {
     setLoading(true);
@@ -168,12 +207,14 @@ export const Today: React.FC = () => {
   const breakdown = data?.breakdown || { score: 84, routineCompletionRate: 0.78, totalFocusMinutes: 342 };
   const activities = data?.activities || [];
 
-  const filteredActivities = activities.filter((a: any) => {
-    if (categoryFilter === 'ALL') return true;
-    if (categoryFilter === 'PENDING') return a.status === 'NOT_STARTED' || a.status === 'IN_PROGRESS';
-    if (categoryFilter === 'COMPLETED') return a.status === 'COMPLETED';
-    return a.category?.name === categoryFilter;
-  });
+  const filteredActivities = activities
+    .filter((a: any) => {
+      if (categoryFilter === 'ALL') return true;
+      if (categoryFilter === 'PENDING') return a.status === 'NOT_STARTED' || a.status === 'IN_PROGRESS';
+      if (categoryFilter === 'COMPLETED') return a.status === 'COMPLETED';
+      return a.category?.name === categoryFilter;
+    })
+    .sort((a: any, b: any) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime));
 
   const completedCount = activities.filter((a: any) => a.status === 'COMPLETED').length;
   const totalCount = activities.length;
@@ -191,12 +232,15 @@ export const Today: React.FC = () => {
       {/* Top Header & Date Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-900 dark:text-white">
               Today's Routine Timeline
             </h1>
             <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
               Heart of LifeOS
+            </span>
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center gap-1">
+              <span>🌙</span> 12:00 AM Midnight Day-Start
             </span>
           </div>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -558,7 +602,72 @@ export const Today: React.FC = () => {
               <X size={18} />
             </button>
 
-            <h3 className="text-base font-bold text-zinc-900 dark:text-white mb-4">Add Activity to Schedule</h3>
+            <h3 className="text-base font-bold text-zinc-900 dark:text-white mb-3">Add Activity to Schedule</h3>
+
+            {/* Quick Presets for 1-Click Fill */}
+            <div className="mb-4 space-y-1.5">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                Quick Presets (Click to Auto-Fill)
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => applyActivityPreset({ title: 'Midnight LeetCode & DSA Problem Solving', start: '12:00 AM', end: '02:00 AM', duration: 120 })}
+                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                >
+                  🌙 Midnight LeetCode (12:00 AM – 02:00 AM)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyActivityPreset({ title: 'Full-Stack Project Dev Sprint', start: '02:00 AM', end: '03:30 AM', duration: 90 })}
+                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                >
+                  🚀 Midnight Dev (02:00 AM – 03:30 AM)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyActivityPreset({ title: 'Deep Sleep & Recovery', start: '03:30 AM', end: '08:45 AM', duration: 315 })}
+                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                >
+                  😴 Sleep (03:30 AM – 08:45 AM)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyActivityPreset({ title: 'College Classes & Academic Lectures', start: '09:30 AM', end: '01:00 PM', duration: 210 })}
+                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                >
+                  🎓 College (09:30 AM – 01:00 PM)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyActivityPreset({ title: 'Lunch Break & Campus Rest', start: '01:00 PM', end: '02:00 PM', duration: 60 })}
+                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                >
+                  🍱 Lunch (01:00 PM – 02:00 PM)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyActivityPreset({ title: 'College Labs / Practicals / Library', start: '02:00 PM', end: '04:00 PM', duration: 120 })}
+                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                >
+                  🔬 Labs (02:00 PM – 04:00 PM)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyActivityPreset({ title: 'Evening LeetCode POTD & Revision', start: '04:30 PM', end: '06:00 PM', duration: 90 })}
+                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                >
+                  💻 LeetCode POTD (04:30 PM – 06:00 PM)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyActivityPreset({ title: 'Dev Project Coding & Tech Exploration', start: '07:30 PM', end: '10:00 PM', duration: 150 })}
+                  className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-zinc-800 hover:bg-emerald-600/30 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors"
+                >
+                  🛠️ Dev Sprint (07:30 PM – 10:00 PM)
+                </button>
+              </div>
+            </div>
 
             <form onSubmit={handleAddActivity} className="space-y-4">
               <div>
@@ -579,8 +688,9 @@ export const Today: React.FC = () => {
                   <input
                     type="text"
                     value={newStartTime}
-                    onChange={(e) => setNewStartTime(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-800 bg-zinc-950 text-white focus:outline-none"
+                    onChange={(e) => handleStartTimeChange(e.target.value)}
+                    placeholder="12:00 AM"
+                    className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-zinc-800 bg-zinc-950 text-emerald-400 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -588,8 +698,9 @@ export const Today: React.FC = () => {
                   <input
                     type="text"
                     value={newEndTime}
-                    onChange={(e) => setNewEndTime(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-800 bg-zinc-950 text-white focus:outline-none"
+                    onChange={(e) => handleEndTimeChange(e.target.value)}
+                    placeholder="02:00 AM"
+                    className="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-zinc-800 bg-zinc-950 text-emerald-400 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>

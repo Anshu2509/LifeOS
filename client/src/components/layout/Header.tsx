@@ -54,10 +54,12 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch, onOpenQuickAdd, on
 
   const getGreeting = () => {
     const hour = time.getHours();
-    if (hour < 12) return 'Good Morning ☀️';
-    if (hour < 17) return 'Good Afternoon 👋';
-    if (hour < 21) return 'Good Evening 🌙';
-    return 'Night Focus 🌌';
+    if (hour >= 0 && hour < 4) return 'Midnight Deep Work ⚡';
+    if (hour >= 4 && hour < 6) return 'Late Night Grind 🌌';
+    if (hour >= 6 && hour < 12) return 'Good Morning ☀️';
+    if (hour >= 12 && hour < 17) return 'Good Afternoon 👋';
+    if (hour >= 17 && hour < 21) return 'Good Evening 🌙';
+    return 'Night Owl Hours 🦉';
   };
 
   const formattedDate = time.toLocaleDateString('en-US', {

@@ -5,6 +5,18 @@ import { ActivityStatus, Priority } from '@prisma/client';
 
 const router = Router();
 
+function parseTimeToMinutes(t?: string | null): number {
+  if (!t) return 0;
+  const match = t.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return 0;
+  let h = parseInt(match[1]);
+  const m = parseInt(match[2]);
+  const ampm = match[3]?.toUpperCase();
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0; // Sharp 12:00 AM Midnight = 0 minutes
+  return h * 60 + m;
+}
+
 router.get('/', authenticate, async (req: AuthRequest, res, next) => {
   try {
     const routines = await prisma.routine.findMany({
@@ -16,10 +28,16 @@ router.get('/', authenticate, async (req: AuthRequest, res, next) => {
         }
       }
     });
+
     const categories = await prisma.category.findMany({
       where: { userId: req.user!.id },
       orderBy: { order: 'asc' }
     });
+
+    routines.forEach(r => {
+      r.items.sort((a, b) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime));
+    });
+
     res.json({ success: true, routines, categories });
   } catch (error) {
     next(error);
@@ -166,7 +184,11 @@ router.post('/:id/apply-to-today', authenticate, async (req: AuthRequest, res, n
     await prisma.activity.deleteMany({
       where: { userId: req.user!.id, scheduledDate: todayStr, status: ActivityStatus.NOT_STARTED }
     });
-    for (const item of routine.items) {
+
+    const sortedRoutineItems = [...routine.items].sort((a, b) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime));
+
+    let idx = 1;
+    for (const item of sortedRoutineItems) {
       await prisma.activity.create({
         data: {
           userId: req.user!.id,
@@ -181,7 +203,7 @@ router.post('/:id/apply-to-today', authenticate, async (req: AuthRequest, res, n
           priority: item.priority || Priority.MEDIUM,
           status: ActivityStatus.NOT_STARTED,
           icon: item.icon,
-          order: item.order
+          order: idx++
         }
       });
     }
