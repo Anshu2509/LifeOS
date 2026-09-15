@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
 import {
   Sparkles,
@@ -57,11 +57,11 @@ export const Skills: React.FC = () => {
   const [submittingSkill, setSubmittingSkill] = useState(false);
 
   // Toast
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
+  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3500);
   };
 
   const fetchSkills = async () => {
@@ -112,7 +112,7 @@ export const Skills: React.FC = () => {
       showToast(`Logged ${duration}m practice for "${skillInput.trim()}"!`);
     } catch (err: any) {
       console.error(err);
-      alert(err.message || 'Failed to log skill session');
+      showToast(err.message || 'Failed to log skill session', 'error');
     } finally {
       setSubmittingLog(false);
     }
@@ -125,7 +125,7 @@ export const Skills: React.FC = () => {
     setSubmittingSkill(true);
 
     try {
-      await api.post('/skills', {
+      const res = await api.post<any>('/skills', {
         name: newSkillName.trim(),
         category: newSkillCategory,
         weeklyGoalMinutes: parseInt(newSkillGoal) || 120
@@ -134,10 +134,10 @@ export const Skills: React.FC = () => {
       setIsAddSkillOpen(false);
       setNewSkillName('');
       await fetchSkills();
-      showToast(`Created skill tracker "${newSkillName.trim()}"!`);
+      showToast(res.message || `Created skill tracker "${newSkillName.trim()}"!`);
     } catch (err: any) {
       console.error(err);
-      alert(err.message || 'Failed to create skill tracker');
+      showToast(err.message || 'Failed to create skill tracker', 'error');
     } finally {
       setSubmittingSkill(false);
     }
@@ -152,32 +152,39 @@ export const Skills: React.FC = () => {
       showToast(`Deleted skill "${name}"`);
     } catch (err: any) {
       console.error(err);
-      alert(err.message || 'Failed to delete skill');
+      showToast(err.message || 'Failed to delete skill', 'error');
     }
   };
 
   // Quick 1-click starter template
   const handleAddPresetSkill = async (preset: { name: string; category: string; goal: number }) => {
     try {
-      await api.post('/skills', {
+      const res = await api.post<any>('/skills', {
         name: preset.name,
         category: preset.category,
         weeklyGoalMinutes: preset.goal
       });
       await fetchSkills();
-      showToast(`Added "${preset.name}"!`);
+      showToast(res.message || `Added "${preset.name}"!`);
     } catch (err: any) {
       console.error(err);
+      showToast(err.message || `Could not add "${preset.name}"`, 'error');
     }
   };
 
   return (
     <div className="space-y-8 relative">
       {/* Toast */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-2xl bg-zinc-900 border border-emerald-500/30 text-white shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom-5 duration-200">
-          <div className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></div>
-          <span className="text-xs font-semibold text-emerald-300">{toastMessage}</span>
+      {toast && (
+        <div
+          className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-2xl bg-zinc-900 border text-white shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom-5 duration-200 ${
+            toast.type === 'error' ? 'border-rose-500/40 text-rose-200' : 'border-emerald-500/30 text-emerald-200'
+          }`}
+        >
+          <div className={`w-2 h-2 rounded-full ${toast.type === 'error' ? 'bg-rose-400' : 'bg-emerald-400 animate-ping'}`}></div>
+          <span className={`text-xs font-semibold ${toast.type === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>
+            {toast.message}
+          </span>
         </div>
       )}
 

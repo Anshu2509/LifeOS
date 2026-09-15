@@ -98,10 +98,14 @@ router.put('/activities/:id', authenticate, async (req: AuthRequest, res, next) 
 
 router.delete('/activities/:id', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    await prisma.activity.delete({
-      where: { id: (req.params.id as string) }
+    const id = req.params.id as string;
+    await prisma.activityLog.deleteMany({
+      where: { activityId: id }
     });
-    res.json({ success: true, message: 'Activity deleted' });
+    await prisma.activity.deleteMany({
+      where: { id, userId: req.user!.id }
+    });
+    res.json({ success: true, message: 'Activity deleted successfully' });
   } catch (error) {
     next(error);
   }

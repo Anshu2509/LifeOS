@@ -90,8 +90,47 @@ router.put('/:id', authenticate, async (req: AuthRequest, res, next) => {
 
 router.delete('/:id', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    await prisma.routine.delete({ where: { id: (req.params.id as string) } });
-    res.json({ success: true, message: 'Routine deleted' });
+    const routineId = req.params.id as string;
+    const routine = await prisma.routine.findFirst({
+      where: { id: routineId, userId: req.user!.id }
+    });
+    if (!routine) {
+      return res.status(404).json({ success: false, message: 'Routine not found' });
+    }
+
+    // Delete routine items first
+    await prisma.routineItem.deleteMany({
+      where: { routineId }
+    });
+    await prisma.routine.deleteMany({
+      where: { id: routineId, userId: req.user!.id }
+    });
+    res.json({ success: true, message: 'Routine deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Delete individual routine item (supports /items/:itemId and /:id/items/:itemId)
+router.delete('/items/:itemId', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const itemId = req.params.itemId as string;
+    await prisma.routineItem.deleteMany({
+      where: { id: itemId }
+    });
+    res.json({ success: true, message: 'Routine item deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete('/:id/items/:itemId', authenticate, async (req: AuthRequest, res, next) => {
+  try {
+    const itemId = req.params.itemId as string;
+    await prisma.routineItem.deleteMany({
+      where: { id: itemId }
+    });
+    res.json({ success: true, message: 'Routine item deleted successfully' });
   } catch (error) {
     next(error);
   }

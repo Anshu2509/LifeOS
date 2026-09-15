@@ -168,8 +168,9 @@ router.post('/', authenticate, async (req: AuthRequest, res, next) => {
 
 router.delete('/:id', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    await prisma.leetCodeProblem.delete({ where: { id: (req.params.id as string) } });
-    res.json({ success: true, message: 'Problem removed' });
+    const id = req.params.id as string;
+    await prisma.leetCodeProblem.deleteMany({ where: { id, userId: req.user!.id } });
+    res.json({ success: true, message: 'Problem removed successfully' });
   } catch (error) {
     next(error);
   }

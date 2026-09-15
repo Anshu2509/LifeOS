@@ -22,28 +22,43 @@ router.post('/', authenticate, async (req: AuthRequest, res, next) => {
   try {
     const { name, category, weeklyGoalMinutes, monthlyGoalMinutes, icon } = req.body;
     if (!name?.trim()) {
-      return res.status(400).json({ error: 'Skill name is required' });
+      return res.status(400).json({ success: false, message: 'Skill name is required' });
     }
     const cleanName = name.trim();
-    let skill = await prisma.skill.findFirst({
-      where: { userId: req.user!.id, name: cleanName }
-    });
 
-    if (!skill) {
-      skill = await prisma.skill.create({
-        data: {
-          userId: req.user!.id,
-          name: cleanName,
-          category: category?.trim() || 'General',
-          weeklyGoalMinutes: parseInt(weeklyGoalMinutes) || 120,
-          monthlyGoalMinutes: parseInt(monthlyGoalMinutes) || 500,
-          icon: icon || 'Sparkles'
-        }
-      });
+    // Check case-insensitively for existing skill
+    const userSkills = await prisma.skill.findMany({
+      where: { userId: req.user!.id }
+    });
+    const existing = userSkills.find(
+      s => s.name.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+
+    if (existing) {
+      return res.status(200).json({ success: true, skill: existing, message: 'Skill already exists' });
     }
 
-    res.status(201).json({ success: true, skill });
-  } catch (error) {
+    const skill = await prisma.skill.create({
+      data: {
+        userId: req.user!.id,
+        name: cleanName,
+        category: category?.trim() || 'General',
+        weeklyGoalMinutes: parseInt(weeklyGoalMinutes) || 120,
+        monthlyGoalMinutes: parseInt(monthlyGoalMinutes) || 500,
+        icon: icon || 'Sparkles'
+      }
+    });
+
+    res.status(201).json({ success: true, skill, message: 'Skill created successfully' });
+  } catch (error: any) {
+    if (error.code === 'P2002') {
+      const existing = await prisma.skill.findFirst({
+        where: { userId: req.user!.id, name: req.body?.name?.trim() }
+      });
+      if (existing) {
+        return res.status(200).json({ success: true, skill: existing, message: 'Skill already exists' });
+      }
+    }
     next(error);
   }
 });
@@ -59,9 +74,12 @@ router.post('/log-session', authenticate, async (req: AuthRequest, res, next) =>
 
     if (!targetSkillId && skillName?.trim()) {
       const cleanName = skillName.trim();
-      let skill = await prisma.skill.findFirst({
-        where: { userId: req.user!.id, name: cleanName }
+      const userSkills = await prisma.skill.findMany({
+        where: { userId: req.user!.id }
       });
+      let skill = userSkills.find(
+        s => s.name.trim().toLowerCase() === cleanName.toLowerCase()
+      );
 
       if (!skill) {
         skill = await prisma.skill.create({
@@ -79,7 +97,7 @@ router.post('/log-session', authenticate, async (req: AuthRequest, res, next) =>
     }
 
     if (!targetSkillId) {
-      return res.status(400).json({ error: 'Please specify a skill name' });
+      return res.status(400).json({ success: false, message: 'Please specify a skill name' });
     }
 
     const session = await prisma.skillSession.create({
@@ -87,27 +105,30 @@ router.post('/log-session', authenticate, async (req: AuthRequest, res, next) =>
         userId: req.user!.id,
         skillId: targetSkillId,
         durationMinutes: duration,
-        topicsCovered,
-        notes,
+        topicsCovered: topicsCovered?.trim() || null,
+        notes: notes?.trim() || null,
         date: dateStr
       }
     });
 
     const currentSkill = await prisma.skill.findUnique({ where: { id: targetSkillId } });
-    const newTotal = (currentSkill?.totalInvestedMinutes || 0) + duration;
-    const goal = currentSkill?.weeklyGoalMinutes || 120;
-    const progressPercentage = Math.min(100, Math.round((newTotal / goal) * 100));
+    if (currentSkill) {
+      const newTotal = (currentSkill.totalInvestedMinutes || 0) + duration;
+      const goal = currentSkill.weeklyGoalMinutes || 120;
+      const progressPercentage = Math.min(100, Math.round((newTotal / goal) * 100));
 
-    const updatedSkill = await prisma.skill.update({
-      where: { id: targetSkillId },
-      data: {
-        totalInvestedMinutes: { increment: duration },
-        currentStreak: { increment: 1 },
-        progressPercentage
-      }
-    });
-
-    res.status(201).json({ success: true, session, skill: updatedSkill });
+      const updatedSkill = await prisma.skill.update({
+        where: { id: targetSkillId },
+        data: {
+          totalInvestedMinutes: { increment: duration },
+          currentStreak: { increment: 1 },
+          progressPercentage
+        }
+      });
+      res.status(201).json({ success: true, session, skill: updatedSkill });
+    } else {
+      res.status(201).json({ success: true, session });
+    }
   } catch (error) {
     next(error);
   }
@@ -118,33 +139,37 @@ router.post('/:id/sessions', authenticate, async (req: AuthRequest, res, next) =
     const { durationMinutes, topicsCovered, notes, date } = req.body;
     const dateStr = date || new Date().toISOString().split('T')[0];
     const duration = parseInt(durationMinutes) || 45;
+    const skillId = req.params.id as string;
 
     const session = await prisma.skillSession.create({
       data: {
         userId: req.user!.id,
-        skillId: (req.params.id as string),
+        skillId,
         durationMinutes: duration,
-        topicsCovered,
-        notes,
+        topicsCovered: topicsCovered?.trim() || null,
+        notes: notes?.trim() || null,
         date: dateStr
       }
     });
 
-    const currentSkill = await prisma.skill.findUnique({ where: { id: (req.params.id as string) } });
-    const newTotal = (currentSkill?.totalInvestedMinutes || 0) + duration;
-    const goal = currentSkill?.weeklyGoalMinutes || 120;
-    const progressPercentage = Math.min(100, Math.round((newTotal / goal) * 100));
+    const currentSkill = await prisma.skill.findUnique({ where: { id: skillId } });
+    if (currentSkill) {
+      const newTotal = (currentSkill.totalInvestedMinutes || 0) + duration;
+      const goal = currentSkill.weeklyGoalMinutes || 120;
+      const progressPercentage = Math.min(100, Math.round((newTotal / goal) * 100));
 
-    await prisma.skill.update({
-      where: { id: (req.params.id as string) },
-      data: {
-        totalInvestedMinutes: { increment: duration },
-        currentStreak: { increment: 1 },
-        progressPercentage
-      }
-    });
-
-    res.status(201).json({ success: true, session });
+      const updatedSkill = await prisma.skill.update({
+        where: { id: skillId },
+        data: {
+          totalInvestedMinutes: { increment: duration },
+          currentStreak: { increment: 1 },
+          progressPercentage
+        }
+      });
+      res.status(201).json({ success: true, session, skill: updatedSkill });
+    } else {
+      res.status(201).json({ success: true, session });
+    }
   } catch (error) {
     next(error);
   }
@@ -152,10 +177,25 @@ router.post('/:id/sessions', authenticate, async (req: AuthRequest, res, next) =
 
 router.delete('/:id', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    await prisma.skill.delete({
-      where: { id: (req.params.id as string) }
+    const skillId = req.params.id as string;
+    const skill = await prisma.skill.findFirst({
+      where: { id: skillId, userId: req.user!.id }
     });
-    res.json({ success: true, message: 'Skill deleted' });
+
+    if (!skill) {
+      return res.status(404).json({ success: false, message: 'Skill not found' });
+    }
+
+    // Delete related sessions first to prevent TiDB / MySQL foreign key cascade errors
+    await prisma.skillSession.deleteMany({
+      where: { skillId }
+    });
+
+    await prisma.skill.deleteMany({
+      where: { id: skillId, userId: req.user!.id }
+    });
+
+    res.json({ success: true, message: 'Skill deleted successfully' });
   } catch (error) {
     next(error);
   }

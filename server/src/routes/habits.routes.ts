@@ -119,8 +119,10 @@ router.post('/:id/toggle', authenticate, async (req: AuthRequest, res, next) => 
 
 router.delete('/:id', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    await prisma.habit.delete({ where: { id: (req.params.id as string) } });
-    res.json({ success: true, message: 'Habit deleted' });
+    const id = req.params.id as string;
+    await prisma.habitLog.deleteMany({ where: { habitId: id } });
+    await prisma.habit.deleteMany({ where: { id, userId: req.user!.id } });
+    res.json({ success: true, message: 'Habit deleted successfully' });
   } catch (error) {
     next(error);
   }

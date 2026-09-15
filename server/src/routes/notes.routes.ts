@@ -51,8 +51,9 @@ router.put('/:id', authenticate, async (req: AuthRequest, res, next) => {
 
 router.delete('/:id', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    await prisma.note.delete({ where: { id: (req.params.id as string) } });
-    res.json({ success: true, message: 'Note deleted' });
+    const id = req.params.id as string;
+    await prisma.note.deleteMany({ where: { id, userId: req.user!.id } });
+    res.json({ success: true, message: 'Note deleted successfully' });
   } catch (error) {
     next(error);
   }

@@ -111,8 +111,11 @@ router.patch('/subtasks/:subtaskId/toggle', authenticate, async (req: AuthReques
 
 router.delete('/:id', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    await prisma.task.delete({ where: { id: (req.params.id as string) } });
-    res.json({ success: true, message: 'Task deleted' });
+    const id = req.params.id as string;
+    await prisma.focusSession.deleteMany({ where: { taskId: id } });
+    await prisma.subTask.deleteMany({ where: { taskId: id } });
+    await prisma.task.deleteMany({ where: { id, userId: req.user!.id } });
+    res.json({ success: true, message: 'Task deleted successfully' });
   } catch (error) {
     next(error);
   }

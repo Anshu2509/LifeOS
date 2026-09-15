@@ -22,10 +22,26 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     headers,
   });
 
-  const data = await response.json().catch(() => ({}));
+  let data: any = {};
+  try {
+    data = await response.json();
+  } catch {
+    data = {};
+  }
 
   if (!response.ok) {
-    throw new ApiError(response.status, data.message || 'An error occurred', data);
+    const errorMsg =
+      data.message ||
+      data.error ||
+      data.errors?.[0]?.message ||
+      (typeof data === 'string' && data ? data : null) ||
+      (response.status === 404 ? 'Requested item not found' :
+       response.status === 409 ? (data.message || 'Item already exists') :
+       response.status === 502 || response.status === 503 ? 'Server is warming up. Please wait a moment and try again.' :
+       response.status === 500 ? (data.message || 'Server error occurred. Please try again.') :
+       `Request failed with status ${response.status}`);
+
+    throw new ApiError(response.status, errorMsg, data);
   }
 
   return data;

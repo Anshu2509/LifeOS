@@ -70,8 +70,10 @@ router.post('/:id/progress', authenticate, async (req: AuthRequest, res, next) =
 
 router.delete('/:id', authenticate, async (req: AuthRequest, res, next) => {
   try {
-    await prisma.goal.delete({ where: { id: (req.params.id as string) } });
-    res.json({ success: true, message: 'Goal deleted' });
+    const id = req.params.id as string;
+    await prisma.goalProgress.deleteMany({ where: { goalId: id } });
+    await prisma.goal.deleteMany({ where: { id, userId: req.user!.id } });
+    res.json({ success: true, message: 'Goal deleted successfully' });
   } catch (error) {
     next(error);
   }
